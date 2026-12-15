@@ -54,6 +54,8 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 th.n, td.n { text-align: right; }
 .foot { color: var(--muted); font-size: 12px; }
+.counter { text-align: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.counter:empty { display: none; }
 .login { max-width: 360px; margin: 18vh auto 0; padding: 24px; text-align: center; }
 .login h1 { margin-bottom: 6px; }
 .login input[type=password] { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); margin-top: 16px; }
@@ -139,6 +141,7 @@ th.n, td.n { text-align: right; }
   </details>
 
   <p class="foot">Daten aus Strava, stündlich zwischen 7 und 23 Uhr aktualisiert, solange Mius' Laptop online ist. Ski, Fußball, Padel, Walks usw. zählen nicht. <button class="logout" id="logout" type="button">Abmelden</button></p>
+  <p class="counter" id="counter"></p>
 </div>
 
 <script>
@@ -334,6 +337,16 @@ th.n, td.n { text-align: right; }
   let resizeT;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => current && render(current), 150); });
 
+  let counted = false;
+  async function countView() {
+    if (counted) return; counted = true;
+    try {
+      const r = await fetch('https://abacus.jasoncameron.dev/hit/andreasbrahl-winterchallenge-2627/aufrufe', { cache: 'no-store' });
+      const j = await r.json();
+      if (typeof j.value === 'number') $('counter').textContent = `👀 ${new Intl.NumberFormat('de-DE').format(j.value)} Aufrufe seit 15.12.2026`;
+    } catch (e) {}
+  }
+
   async function enter(pw, remember) {
     $('err').textContent = '';
     try {
@@ -341,6 +354,7 @@ th.n, td.n { text-align: right; }
       if (remember) store.set('wc-pw', pw);
       $('login').hidden = true; $('app').hidden = false;
       render(data);
+      countView();
       setInterval(async () => { try { render(await load(pw)); } catch (e) {} }, 10 * 60 * 1000);
     } catch (e) {
       store.del('wc-pw');
