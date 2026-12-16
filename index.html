@@ -187,7 +187,9 @@ th.n, td.n { text-align: right; }
       const aktiv = new Set(mine.filter((r) => r.datum <= gestern).map((r) => r.datum)).size;
       const tage = gestern >= START ? dayDiff(gestern, START) + 1 : 0;
       return { person: p, km: sum(() => true), heute: sum((r) => r.datum === heute), gestern: sum((r) => r.datum === gestern),
-        pause: letzte ? Math.max(0, dayDiff(gestern, letzte)) : null, ruhetage: Math.max(0, tage - aktiv) };
+        pause: letzte ? Math.max(0, dayDiff(gestern, letzte)) : null, ruhetage: Math.max(0, tage - aktiv),
+        serie: (() => { const ds = new Set(mine.map((r) => r.datum)); let x = ds.has(heute) ? heute : gestern, n = 0; while (x >= START && ds.has(x)) { n++; x = dayAdd(x, -1); } return n; })(),
+        schnitt: heute >= START ? r1(mine.reduce((s, r) => s + Number(r.km), 0) / (dayDiff(heute, START) + 1)) : null };
     });
     const refG = dayAdd(heute, -2);
     let ref7 = dayAdd(heute, -7); if (ref7 < START) ref7 = dayAdd(START, -1);
@@ -315,11 +317,14 @@ th.n, td.n { text-align: right; }
     c.personen.forEach((p) => {
       const card = el('div', 'card');
       const head = el('div', 'fcard-head'); head.append(avatar(data, p.person), el('h3', null, p.person));
-      card.append(head, el('div', 'big', fmt(p.km)));
+      card.append(head, el('div', 'big', fmt(p.km) + ' km'));
+      const tg = (n) => n == null ? '—' : `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
       const stat = (label, val, warn) => { const s = el('div', 'stat', label + ' '); const b = el('b', warn ? 'warn' : null, val); s.appendChild(b); card.appendChild(s); };
-      stat('heute', fmt(p.heute)); stat('gestern', fmt(p.gestern));
-      stat('aktuelle Pause', p.pause == null ? '—' : String(p.pause), p.pause >= 3);
-      stat('Ruhetage gesamt', String(p.ruhetage));
+      stat('heute', fmt(p.heute) + ' km'); stat('gestern', fmt(p.gestern) + ' km');
+      stat('Ø pro Tag', p.schnitt == null ? '—' : fmt(p.schnitt) + ' km');
+      stat('aktuelle Serie', tg(p.serie));
+      stat('aktuelle Pause', tg(p.pause), p.pause >= 3);
+      stat('Ruhetage gesamt', tg(p.ruhetage));
       fahrer.appendChild(card);
     });
 
