@@ -175,6 +175,7 @@ th.n, td.n { text-align: right; }
     return decrypt(pack, pw);
   }
 
+  const WECHSEL_MIN = 6 * 60; // Führungswechsel-Hinweis so lange zeigen
   function compute(data) {
     const heute = data.meta.heute;
     const gestern = dayAdd(heute, -1);
@@ -200,8 +201,9 @@ th.n, td.n { text-align: right; }
       return { ...d, lkm: r1(kmThrough(d.l, heute)), rkm: r1(kmThrough(d.r, heute)), rw: r1(kmThrough(d.r, heute) * d.fr),
         fuehrend: now > 0 ? d.l : now < 0 ? d.r : null, abstand: r1(Math.abs(now)),
         dG: r1(sign * (now - gG)), d7: r1(sign * (now - g7)),
-        wechsel: gG !== 0 && now !== 0 && Math.sign(now) !== Math.sign(gG),
-        vorher: gG > 0 ? d.l : gG < 0 ? d.r : null, vorherAbstand: r1(Math.abs(gG)),
+        ...(() => { const f = ((data.meta.fuehrung || {})[d.l + '-' + d.r]) || {}; const fn = now > 0 ? d.l : now < 0 ? d.r : null;
+          const min = f.seit ? (Date.now() - new Date(f.seit).getTime()) / 60000 : Infinity;
+          return { wechsel: !!(fn && f.name === fn && f.vorher && f.vorher !== fn && min >= 0 && min < WECHSEL_MIN), wechselMin: Math.max(0, Math.round(min)), vorher: f.vorher || null }; })(),
         verlauf: (() => { const out = []; for (let x = START; x <= heute && out.length < 70; x = dayAdd(x, 1)) out.push({ d: x, a: r1(kmThrough(d.l, x)), b: r1(kmThrough(d.r, x) * d.fr) }); return out; })() };
     });
     return { personen, duelle };
@@ -306,7 +308,7 @@ th.n, td.n { text-align: right; }
       if (!d.fuehrend) lead.textContent = 'Gleichstand!';
       else {
         lead.append(`👑 ${d.fuehrend} führt mit `, el('b', null, `${fmt(d.abstand)} km`), document.createElement('br'));
-        if (d.wechsel) lead.append(el('span', 'flip', `🔄 Führungswechsel seit gestern (vorher ${d.vorher} +${fmt(d.vorherAbstand)})`));
+        if (d.wechsel) lead.append(el('span', 'flip', `🔄 Führungswechsel vor ${d.wechselMin < 60 ? d.wechselMin + ' Min.' : Math.floor(d.wechselMin / 60) + ' Std.'} (vorher ${d.vorher} vorne)`));
         else lead.append(el('span', d.dG >= 0 ? 'up' : 'down', `${d.dG >= 0 ? '↑' : '↓'} ${fs(d.dG)} seit gestern`));
         lead.append(` · ${fs(d.d7)} in 7 Tagen`);
       }
