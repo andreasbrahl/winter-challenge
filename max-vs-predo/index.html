@@ -341,7 +341,7 @@ th.n, td.n { text-align: right; }
     if (counted) return; counted = true;
     try {
       const r = await fetch('https://abacus.jasoncameron.dev/' + (stumm ? 'get' : 'hit') + '/andreasbrahl-maxvspredo-2627b/aufrufe', { cache: 'no-store' });
-      const j = await r.json();
+      const j = r.ok ? await r.json() : { value: 0 };
       if (typeof j.value === 'number') $('counter').textContent = `👀 ${new Intl.NumberFormat('de-DE').format(j.value)} Aufrufe seit 18.12.2026`;
     } catch (e) {}
   }
