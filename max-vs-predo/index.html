@@ -338,9 +338,9 @@ th.n, td.n { text-align: right; }
 
   let counted = false;
   async function countView() {
-    if (counted || stumm) return; counted = true;
+    if (counted) return; counted = true;
     try {
-      const r = await fetch('https://abacus.jasoncameron.dev/hit/andreasbrahl-maxvspredo-2627/aufrufe', { cache: 'no-store' });
+      const r = await fetch('https://abacus.jasoncameron.dev/' + (stumm ? 'get' : 'hit') + '/andreasbrahl-maxvspredo-2627/aufrufe', { cache: 'no-store' });
       const j = await r.json();
       if (typeof j.value === 'number') $('counter').textContent = `👀 ${new Intl.NumberFormat('de-DE').format(j.value)} Aufrufe seit 18.12.2026`;
     } catch (e) {}
