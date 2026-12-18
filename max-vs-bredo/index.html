@@ -82,7 +82,7 @@ th.n, td.n { text-align: right; }
 <form class="login card" id="login">
   <h1>🚴‍♂️❄️</h1>
   <h2>Max vs. Bredo</h2>
-  <input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
+  <input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
   <label><input type="checkbox" id="remember" checked> Auf diesem Gerät merken</label>
   <button type="submit">Rein da</button>
   <div class="err" id="err"></div>
@@ -356,7 +356,7 @@ th.n, td.n { text-align: right; }
     }
   }
 
-  $('login').addEventListener('submit', (ev) => { ev.preventDefault(); enter($('pw').value, $('remember').checked); });
+  $('login').addEventListener('submit', async (ev) => { ev.preventDefault(); const raw = $('pw').value.trim(); const rem = $('remember').checked; try { await load(raw); enter(raw, rem); } catch (e) { enter(raw.toLowerCase(), rem); } });
   $('logout').addEventListener('click', () => { store.del('mvb-pw'); location.reload(); });
   const saved = store.get('mvb-pw');
   if (saved) enter(saved, true);
