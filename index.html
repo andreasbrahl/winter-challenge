@@ -308,9 +308,8 @@ th.n, td.n { text-align: right; }
       if (!d.fuehrend) lead.textContent = 'Gleichstand!';
       else {
         lead.append(`👑 ${d.fuehrend} führt mit `, el('b', null, `${fmt(d.abstand)} km`), document.createElement('br'));
-        if (d.wechsel) lead.append(el('span', 'flip', `🔄 Führungswechsel vor ${d.wechselMin < 60 ? d.wechselMin + ' Min.' : Math.floor(d.wechselMin / 60) + ' Std.'} (vorher ${d.vorher} vorne)`));
+        if (d.wechsel) lead.append(el('span', 'flip', '🔄 Führungswechsel'));
         else lead.append(el('span', d.dG >= 0 ? 'up' : 'down', `${d.dG >= 0 ? '↑' : '↓'} ${fs(d.dG)} seit gestern`));
-        lead.append(` · ${fs(d.d7)} in 7 Tagen`);
       }
       chart($(`d${n}-chart`), d.verlauf, n === 1 ? ['Mius', 'Sven × 2'] : ['Manu', 'Albi']);
     });
