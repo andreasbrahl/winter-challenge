@@ -156,11 +156,16 @@ th.n, td.n { text-align: right; }
     return JSON.parse(new TextDecoder().decode(plain));
   }
 
+  let stumm = false; // geheimes Zweitpasswort: Seite sehen, ohne den Aufrufzähler zu erhöhen
   async function load(pw) {
     const res = await fetch('data.enc.json?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error('nodata');
     const pack = await res.json();
-    return decrypt(pack, pw);
+    try { const d = await decrypt(pack, pw); stumm = false; return d; } catch (e) {
+      const r2 = await fetch('data.x.enc.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r2.ok) throw e;
+      const d = await decrypt(await r2.json(), pw); stumm = true; return d;
+    }
   }
 
   const WECHSEL_MIN = 6 * 60; // Führungswechsel-Hinweis so lange zeigen
@@ -333,7 +338,7 @@ th.n, td.n { text-align: right; }
 
   let counted = false;
   async function countView() {
-    if (counted) return; counted = true;
+    if (counted || stumm) return; counted = true;
     try {
       const r = await fetch('https://abacus.jasoncameron.dev/hit/andreasbrahl-maxvspredo-2627/aufrufe', { cache: 'no-store' });
       const j = await r.json();
