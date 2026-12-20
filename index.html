@@ -16,7 +16,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-.wrap { max-width: 920px; margin: 0 auto; padding: 18px 14px 40px; display: flex; flex-direction: column; gap: 18px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 18px 14px 40px; display: flex; flex-direction: column; gap: 18px; }
 h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 28px; margin: 0; }
 h2 { font-size: 19px; margin: 0; font-weight: 600; }
 h3 { font-size: 16px; margin: 0; font-weight: 600; }
@@ -25,7 +25,9 @@ h3 { font-size: 16px; margin: 0; font-weight: 600; }
 .hinweis:empty { display: none; }
 .take { margin: 8px 0 0; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.grid4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 2px 0 12px; }
 .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; }
@@ -68,7 +70,7 @@ th.n, td.n { text-align: right; }
 .ava.lead { width: 58px; height: 58px; box-shadow: 0 0 0 3px #e3b341; }
 .slot { position: relative; display: inline-block; margin-bottom: 4px; }
 .crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 20px; }
-.hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .hero .card { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, rgba(227,179,65,.18), var(--panel) 60%); }
 .hero .ava { width: 84px; height: 84px; box-shadow: 0 0 0 3px #e3b341; font-size: 26px; }
 .hero .crown { font-size: 28px; top: -20px; }
@@ -91,14 +93,14 @@ th.n, td.n { text-align: right; }
 <div class="wrap" id="app" hidden>
   <header>
     <h1>Winter-Kilometer-Challenge 🚴‍♂️❄️</h1>
-    <p class="sub">06.12.2026 – 31.01.2027 · Rad &amp; Lauf (auch Zwift) · Stand <span id="stand">—</span></p>
+    <p class="sub">06.12.2026 – 31.01.2027 (Max vs. Predo ab 15.12.) · Rad &amp; Lauf (auch Zwift) · Stand <span id="stand">—</span></p>
     <p class="hinweis" id="hinweis"></p>
     <p class="take" id="take">—</p>
   </header>
 
   <section class="hero" id="hero" aria-label="Aktuell vorne"></section>
 
-  <div class="grid2">
+  <div class="grid3">
     <section class="card">
       <h2>Mius vs. Sven</h2>
       <p class="note">Handicap: Svens km zählen doppelt</p>
@@ -122,6 +124,18 @@ th.n, td.n { text-align: right; }
       <p class="lead" id="d2-lead">—</p>
       <div class="chart" id="d2-chart"></div>
       <div class="legend"><span><i style="background:var(--c0)"></i>Manu</span><span><i style="background:var(--c1)"></i>Albi</span></div>
+    </section>
+    <section class="card">
+      <h2>Max vs. Predo</h2>
+      <p class="note">Ohne Handicap · zählt ab 15.12.</p>
+      <div class="vs">
+        <div><div class="slot" data-p="Max"></div><div class="name">Max</div><div class="big" id="d3-l">—</div><div class="small">km</div></div>
+        <div class="sep">vs.</div>
+        <div class="r"><div class="slot" data-p="Predo"></div><div class="name">Predo</div><div class="big" id="d3-r">—</div><div class="small">km</div></div>
+      </div>
+      <p class="lead" id="d3-lead">—</p>
+      <div class="chart" id="d3-chart"></div>
+      <div class="legend"><span><i style="background:var(--c0)"></i>Max</span><span><i style="background:var(--c1)"></i>Predo</span></div>
     </section>
   </div>
 
@@ -147,7 +161,10 @@ th.n, td.n { text-align: right; }
 <script>
 (() => {
   const START = '2026-12-06';
-  const PERS = ['Mius', 'Sven', 'Manu', 'Albi'];
+  const PERS = ['Mius', 'Sven', 'Manu', 'Albi', 'Max', 'Predo'];
+  const PSTART = { Max: '2026-12-15', Predo: '2026-12-15' }; // abweichender Start je Person
+  const startOf = (p) => PSTART[p] || START;
+  const DUELLE = [{ l: 'Mius', r: 'Sven', fr: 2 }, { l: 'Manu', r: 'Albi', fr: 1 }, { l: 'Max', r: 'Predo', fr: 1 }];
   const $ = (id) => document.getElementById(id);
   const nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const nf2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -179,22 +196,24 @@ th.n, td.n { text-align: right; }
   function compute(data) {
     const heute = data.meta.heute;
     const gestern = dayAdd(heute, -1);
-    const rows = data.fahrten.filter((r) => r.datum >= START);
+    const rows = data.fahrten.filter((r) => r.datum >= startOf(r.person));
     const kmThrough = (p, date) => rows.filter((r) => r.person === p && r.datum <= date).reduce((s, r) => s + Number(r.km), 0);
     const personen = PERS.map((p) => {
       const mine = rows.filter((r) => r.person === p);
       const sum = (f) => r1(mine.filter(f).reduce((s, r) => s + Number(r.km), 0));
       const letzte = mine.map((r) => r.datum).sort().pop() || null;
       const aktiv = new Set(mine.filter((r) => r.datum <= gestern).map((r) => r.datum)).size;
-      const tage = gestern >= START ? dayDiff(gestern, START) + 1 : 0;
+      const S = startOf(p);
+      const tage = gestern >= S ? dayDiff(gestern, S) + 1 : 0;
       return { person: p, km: sum(() => true), heute: sum((r) => r.datum === heute), gestern: sum((r) => r.datum === gestern),
         pause: letzte ? Math.max(0, dayDiff(gestern, letzte)) : null, ruhetage: Math.max(0, tage - aktiv),
-        serie: (() => { const ds = new Set(mine.map((r) => r.datum)); let x = ds.has(heute) ? heute : gestern, n = 0; while (x >= START && ds.has(x)) { n++; x = dayAdd(x, -1); } return n; })(),
-        schnitt: heute >= START ? r1(mine.reduce((s, r) => s + Number(r.km), 0) / (dayDiff(heute, START) + 1)) : null };
+        serie: (() => { const ds = new Set(mine.map((r) => r.datum)); let x = ds.has(heute) ? heute : gestern, n = 0; while (x >= S && ds.has(x)) { n++; x = dayAdd(x, -1); } return n; })(),
+        schnitt: heute >= S ? r1(mine.reduce((s, r) => s + Number(r.km), 0) / (dayDiff(heute, S) + 1)) : null };
     });
     const refG = dayAdd(heute, -2);
-    let ref7 = dayAdd(heute, -7); if (ref7 < START) ref7 = dayAdd(START, -1);
-    const duelle = [{ l: 'Mius', r: 'Sven', fr: 2 }, { l: 'Manu', r: 'Albi', fr: 1 }].map((d) => {
+    const duelle = DUELLE.map((d) => {
+      const DS = startOf(d.l);
+      let ref7 = dayAdd(heute, -7); if (ref7 < DS) ref7 = dayAdd(DS, -1);
       const g = (date) => kmThrough(d.l, date) - kmThrough(d.r, date) * d.fr;
       const now = g(heute), gG = g(refG), g7 = g(ref7);
       const sign = now >= 0 ? 1 : -1;
@@ -204,7 +223,7 @@ th.n, td.n { text-align: right; }
         ...(() => { const f = ((data.meta.fuehrung || {})[d.l + '-' + d.r]) || {}; const fn = now > 0 ? d.l : now < 0 ? d.r : null;
           const min = f.seit ? (Date.now() - new Date(f.seit).getTime()) / 60000 : Infinity;
           return { wechsel: !!(fn && f.name === fn && f.vorher && f.vorher !== fn && min >= 0 && min < WECHSEL_MIN), wechselMin: Math.max(0, Math.round(min)), vorher: f.vorher || null }; })(),
-        verlauf: (() => { const out = []; for (let x = START; x <= heute && out.length < 70; x = dayAdd(x, 1)) out.push({ d: x, a: r1(kmThrough(d.l, x)), b: r1(kmThrough(d.r, x) * d.fr) }); return out; })() };
+        verlauf: (() => { const out = []; for (let x = DS; x <= heute && out.length < 70; x = dayAdd(x, 1)) out.push({ d: x, a: r1(kmThrough(d.l, x)), b: r1(kmThrough(d.r, x) * d.fr) }); return out; })() };
     });
     return { personen, duelle };
   }
@@ -311,7 +330,7 @@ th.n, td.n { text-align: right; }
         if (d.wechsel) lead.append(el('span', 'flip', '🔄 Führungswechsel'));
         else lead.append(el('span', d.dG >= 0 ? 'up' : 'down', `${d.dG >= 0 ? '↑' : '↓'} ${fs(d.dG)} seit gestern`));
       }
-      chart($(`d${n}-chart`), d.verlauf, n === 1 ? ['Mius', 'Sven × 2'] : ['Manu', 'Albi']);
+      chart($(`d${n}-chart`), d.verlauf, d.fr === 2 ? [d.l, d.r + ' × 2'] : [d.l, d.r]);
     });
 
     const fahrer = $('fahrer'); fahrer.replaceChildren();
