@@ -90,12 +90,13 @@ details.sec > summary::after { content: '▾'; color: var(--muted); font-size: 1
 details.sec:not([open]) > summary::after { transform: rotate(-90deg); }
 details.sec > summary h2 { display: inline; }
 .rank { list-style: none; margin: 0; padding: 4px 16px; }
-.rank li { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) 96px; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.rank li { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) 104px; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .rank li:first-child { border-top: 0; }
 .rank .pl { font-family: Georgia, serif; font-size: 19px; text-align: center; font-variant-numeric: tabular-nums; }
 .rank .bar { height: 6px; background: var(--line); border-radius: 4px; margin-top: 5px; overflow: hidden; }
 .rank .bar i { display: block; height: 100%; background: var(--c0); border-radius: 4px; }
 .rank .km { font-family: Georgia, serif; font-size: 20px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.rank .km .small { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11.5px; }
 .rank .tag { font-size: 11.5px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .duo { display: inline-flex; gap: 4px; margin-bottom: 4px; }
 .duo .ava { width: 40px; height: 40px; }
@@ -165,7 +166,7 @@ details.sec > summary h2 { display: inline; }
   </div>
 
   <details class="sec" data-k="ranking" open>
-    <summary><h2>Gesamtranking</h2><span class="small">nach gefahrenen km</span></summary>
+    <summary><h2>Gesamtranking</h2><span class="small">Ø km pro Tag</span></summary>
     <ol class="rank card" id="rank"></ol>
   </details>
 
@@ -426,13 +427,14 @@ details.sec > summary h2 { display: inline; }
     });
 
     const rank = $('rank'); rank.replaceChildren();
-    const rl = c.personen.slice().sort((a, b) => b.km - a.km), rmax = Math.max(1, ...rl.map((p) => p.km));
+    const rl = c.personen.slice().sort((a, b) => (b.schnitt || 0) - (a.schnitt || 0)), rmax = Math.max(1, ...rl.map((p) => p.schnitt || 0));
     rl.forEach((p, i) => {
       const li = el('li');
       const who = el('div'); const nm = el('b', null, p.person); who.appendChild(nm);
       if (PSTART[p.person]) who.appendChild(el('span', 'tag', 'ab ' + ddmm(PSTART[p.person])));
-      const bar = el('div', 'bar'); const f = el('i'); f.style.width = (p.km / rmax) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
-      li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, el('div', 'km', fmt(p.km) + ' km'));
+      const bar = el('div', 'bar'); const f = el('i'); f.style.width = ((p.schnitt || 0) / rmax) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
+      const kc = el('div', 'km', fmt(p.schnitt)); kc.appendChild(el('div', 'small', `km/Tag · ${fmt(p.km)} km`));
+      li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
       rank.appendChild(li);
     });
 
