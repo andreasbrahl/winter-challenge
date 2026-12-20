@@ -442,13 +442,7 @@ details.sec > summary h2 { display: inline; }
       const letzter = i === rl.length - 1;
       if (letzter) {
         li.className = 'laterne';
-        const W = ['Der Besenwagen hupt schon ungeduldig.', 'Trägt die rote Laterne – damit das Feld wenigstens sieht, wo hinten ist.',
-          'Der Zielrichter hat schon Feierabend gemacht.', 'Fährt nicht langsam – genießt nur die Aussicht. Sehr lange.',
-          'Selbst der Zwift-Pacer Bot schaut sich besorgt um.', 'Sicherheitsabstand zum Feld: vorbildlich.',
-          'Hält das Licht an, damit die anderen heimfinden.', 'Windschatten? Dafür müsste man erst mal hinterherkommen.',
-          'Kette rechts – aber nur im Kopf.', 'Liegt nicht hinten – fährt nur eine eigene Wertung.'];
-        const tagNr = Math.round(new Date(data.meta.heute + 'T00:00:00Z').getTime() / 86400000);
-        li.append(el('div', 'pl', '🏮'), avatar(data, p.person), who, kc, el('div', 'witz', 'Rote Laterne: ' + W[tagNr % W.length]));
+        const lat = el('div', 'pl', '🏮'); lat.title = 'Rote Laterne'; li.append(lat, avatar(data, p.person), who, kc);
       } else li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
       rank.appendChild(li);
     });
