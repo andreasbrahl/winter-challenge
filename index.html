@@ -84,6 +84,8 @@ th.n, td.n { text-align: right; }
 .hero .who { font-family: Georgia, "Times New Roman", serif; font-size: 24px; line-height: 1.1; }
 .hero .what { color: var(--muted); font-size: 13px; }
 .fcard-head { display: flex; align-items: center; gap: 10px; }
+.duo { display: inline-flex; gap: 4px; margin-bottom: 4px; }
+.duo .ava { width: 40px; height: 40px; }
 </style>
 </head>
 <body>
@@ -163,6 +165,23 @@ th.n, td.n { text-align: right; }
     <summary>Alle gezählten Fahrten</summary>
     <div class="tw"><table><thead><tr><th>Datum</th><th>Wer</th><th>Aktivität</th><th class="n">km</th></tr></thead><tbody id="rows"></tbody></table></div>
   </details>
+
+  <section>
+    <h2 style="margin-bottom:8px">Die Tim Provokation 😈</h2>
+    <div class="card">
+      <h2>Tim vs. Bester + Schlechtester</h2>
+      <p class="note">Tims km gegen die Summe aus dem Besten und dem Schlechtesten der 6 Fahrer (echte km, ohne Handicap)</p>
+      <div class="vs">
+        <div><div class="slot" data-tim="Tim"></div><div class="name">Tim</div><div class="big" id="t-l">—</div><div class="small">km</div></div>
+        <div class="sep">vs.</div>
+        <div class="r"><div class="duo" id="t-duo"></div><div class="name" id="t-rname">—</div><div class="big" id="t-r">—</div><div class="small" id="t-rdet">—</div></div>
+      </div>
+      <p class="lead" id="t-lead">—</p>
+      <div class="chart" id="t-chart"></div>
+      <div class="legend"><span><i style="background:var(--c0)"></i>Tim</span><span><i style="background:var(--c1)"></i>Bester + Schlechtester (jeweils am Tag)</span></div>
+      <div id="t-akt"></div>
+    </div>
+  </section>
 
   <p class="foot">Daten aus Strava, stündlich zwischen 7 und 23 Uhr aktualisiert, solange Mius' Laptop online ist. Ski, Fußball, Padel, Walks usw. zählen nicht. <button class="logout" id="logout" type="button">Abmelden</button></p>
   <p class="counter" id="counter"></p>
@@ -350,7 +369,7 @@ th.n, td.n { text-align: right; }
         el('div', 'what', d.fuehrend ? `vorne mit ${fmt(d.abstand)} km${d.wechsel ? ' – frisch erobert!' : ''}` : 'Fotofinish!'));
       card.append(slot, txt); hero.appendChild(card);
     });
-    document.querySelectorAll('.vs .slot').forEach((s) => {
+    document.querySelectorAll('.vs .slot[data-p]').forEach((s) => {
       const p = s.dataset.p;
       const isLead = c.duelle.some((d) => d.fuehrend === p);
       s.replaceChildren(avatar(data, p, isLead ? 'lead' : ''));
@@ -392,11 +411,42 @@ th.n, td.n { text-align: right; }
     (data.sprueche || []).forEach((s) => { const li = el('li'); li.append(el('b', null, `${s.emoji || ''} ${s.person}: `), s.text || ''); spr.appendChild(li); });
 
     const rows = $('rows'); rows.replaceChildren();
-    data.fahrten.slice().sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0)).forEach((r) => {
+    data.fahrten.filter((r) => PERS.includes(r.person)).sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0)).forEach((r) => {
       const tr = el('tr');
       [ddmm(r.datum), r.person, r.titel, nf2.format(Number(r.km))].forEach((t, i) => tr.appendChild(el('td', i === 3 ? 'n' : null, t)));
       rows.appendChild(tr);
     });
+    timRender(data);
+  }
+
+  function timRender(data) {
+    const heute = data.meta.heute;
+    const rows = data.fahrten.filter((r) => r.datum >= startOf(r.person));
+    const kmT = (p, date) => rows.filter((r) => r.person === p && r.datum <= date).reduce((s, r) => s + Number(r.km), 0);
+    const stand = (date) => {
+      const ks = PERS.map((p) => ({ p, km: kmT(p, date) }));
+      const best = ks.reduce((a, b) => (b.km > a.km ? b : a)), worst = ks.reduce((a, b) => (b.km < a.km ? b : a));
+      return { best, worst, combo: best.km + worst.km, tim: kmT('Tim', date) };
+    };
+    const now = stand(heute), prev = stand(dayAdd(heute, -2));
+    const diff = now.tim - now.combo, diffPrev = prev.tim - prev.combo;
+    $('t-l').textContent = fmt(r1(now.tim));
+    $('t-r').textContent = fmt(r1(now.combo));
+    $('t-rname').textContent = `${now.best.p} + ${now.worst.p}`;
+    $('t-rdet').textContent = `${fmt(r1(now.best.km))} + ${fmt(r1(now.worst.km))} km`;
+    const timLead = diff > 0;
+    const ts = document.querySelector('[data-tim]'); ts.replaceChildren(avatar(data, 'Tim', timLead ? 'lead' : '')); if (timLead) ts.appendChild(el('span', 'crown', '👑'));
+    const duo = $('t-duo'); duo.replaceChildren(avatar(data, now.best.p), avatar(data, now.worst.p));
+    const lead = $('t-lead'); lead.replaceChildren();
+    if (Math.abs(diff) < 0.05) lead.textContent = 'Gleichstand!';
+    else {
+      const sign = diff >= 0 ? 1 : -1, dG = r1(sign * (diff - diffPrev));
+      lead.append(timLead ? '👑 Tim führt mit ' : `👑 ${now.best.p} + ${now.worst.p} führen mit `, el('b', null, `${fmt(r1(Math.abs(diff)))} km`), document.createElement('br'),
+        el('span', dG >= 0 ? 'up' : 'down', `${dG >= 0 ? '↑' : '↓'} ${fs(dG)} seit gestern`));
+    }
+    const pts = []; for (let x = START; x <= heute && pts.length < 70; x = dayAdd(x, 1)) { const st = stand(x); pts.push({ d: x, a: r1(st.tim), b: r1(st.combo) }); }
+    chart($('t-chart'), pts, ['Tim', 'Bester + Schlechtester']);
+    aktListe($('t-akt'), data, Array.from(new Set(['Tim', now.best.p, now.worst.p])), 'tim');
   }
 
   let resizeT;
