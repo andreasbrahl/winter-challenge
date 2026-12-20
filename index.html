@@ -84,6 +84,19 @@ th.n, td.n { text-align: right; }
 .hero .who { font-family: Georgia, "Times New Roman", serif; font-size: 24px; line-height: 1.1; }
 .hero .what { color: var(--muted); font-size: 13px; }
 .fcard-head { display: flex; align-items: center; gap: 10px; }
+details.sec > summary { list-style: none; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after { content: '▾'; color: var(--muted); font-size: 14px; transition: transform .15s; }
+details.sec:not([open]) > summary::after { transform: rotate(-90deg); }
+details.sec > summary h2 { display: inline; }
+.rank { list-style: none; margin: 0; padding: 4px 16px; }
+.rank li { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) 96px; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.rank li:first-child { border-top: 0; }
+.rank .pl { font-family: Georgia, serif; font-size: 19px; text-align: center; font-variant-numeric: tabular-nums; }
+.rank .bar { height: 6px; background: var(--line); border-radius: 4px; margin-top: 5px; overflow: hidden; }
+.rank .bar i { display: block; height: 100%; background: var(--c0); border-radius: 4px; }
+.rank .km { font-family: Georgia, serif; font-size: 20px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.rank .tag { font-size: 11.5px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .duo { display: inline-flex; gap: 4px; margin-bottom: 4px; }
 .duo .ava { width: 40px; height: 40px; }
 </style>
@@ -151,23 +164,28 @@ th.n, td.n { text-align: right; }
     </section>
   </div>
 
-  <section>
-    <h2 style="margin-bottom:8px">Fahrer</h2>
-    <div class="grid4" id="fahrer"></div>
-  </section>
+  <details class="sec" data-k="ranking" open>
+    <summary><h2>Gesamtranking</h2><span class="small">nach gefahrenen km</span></summary>
+    <ol class="rank card" id="rank"></ol>
+  </details>
 
-  <section>
-    <h2 style="margin-bottom:8px">Motivation des Tages</h2>
+  <details class="sec" data-k="fahrer" data-mobilzu open>
+    <summary><h2>Fahrer</h2></summary>
+    <div class="grid4" id="fahrer"></div>
+  </details>
+
+  <details class="sec" data-k="motivation" open>
+    <summary><h2>Motivation des Tages</h2></summary>
     <ul class="spr" id="spr"></ul>
-  </section>
+  </details>
 
   <details>
     <summary>Alle gezählten Fahrten</summary>
     <div class="tw"><table><thead><tr><th>Datum</th><th>Wer</th><th>Aktivität</th><th class="n">km</th></tr></thead><tbody id="rows"></tbody></table></div>
   </details>
 
-  <section>
-    <h2 style="margin-bottom:8px">Die Tim Provokation 😈</h2>
+  <details class="sec" data-k="tim" open>
+    <summary><h2>Die Tim Provokation 😈</h2></summary>
     <div class="card">
       <h2>Tim vs. Bester + Schlechtester</h2>
       <p class="note">Tims km gegen die Summe aus dem Besten und dem Schlechtesten der 6 Fahrer (echte km, ohne Handicap)</p>
@@ -181,7 +199,7 @@ th.n, td.n { text-align: right; }
       <div class="legend"><span><i style="background:var(--c0)"></i>Tim</span><span><i style="background:var(--c1)"></i>Bester + Schlechtester (jeweils am Tag)</span></div>
       <div id="t-akt"></div>
     </div>
-  </section>
+  </details>
 
   <p class="foot">Daten aus Strava, stündlich zwischen 7 und 23 Uhr aktualisiert, solange Mius' Laptop online ist. Ski, Fußball, Padel, Walks usw. zählen nicht. <button class="logout" id="logout" type="button">Abmelden</button></p>
   <p class="counter" id="counter"></p>
@@ -407,6 +425,17 @@ th.n, td.n { text-align: right; }
       fahrer.appendChild(card);
     });
 
+    const rank = $('rank'); rank.replaceChildren();
+    const rl = c.personen.slice().sort((a, b) => b.km - a.km), rmax = Math.max(1, ...rl.map((p) => p.km));
+    rl.forEach((p, i) => {
+      const li = el('li');
+      const who = el('div'); const nm = el('b', null, p.person); who.appendChild(nm);
+      if (PSTART[p.person]) who.appendChild(el('span', 'tag', 'ab ' + ddmm(PSTART[p.person])));
+      const bar = el('div', 'bar'); const f = el('i'); f.style.width = (p.km / rmax) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
+      li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, el('div', 'km', fmt(p.km) + ' km'));
+      rank.appendChild(li);
+    });
+
     const spr = $('spr'); spr.replaceChildren();
     (data.sprueche || []).forEach((s) => { const li = el('li'); li.append(el('b', null, `${s.emoji || ''} ${s.person}: `), s.text || ''); spr.appendChild(li); });
 
@@ -448,6 +477,13 @@ th.n, td.n { text-align: right; }
     chart($('t-chart'), pts, ['Tim', 'Bester + Schlechtester']);
     aktListe($('t-akt'), data, Array.from(new Set(['Tim', now.best.p, now.worst.p])), 'tim');
   }
+
+  document.querySelectorAll('details.sec').forEach((d) => {
+    const k = 'wc-sec-' + d.dataset.k;
+    const z = store.get(k);
+    if (z === 'zu' || (!z && d.dataset.mobilzu != null && window.matchMedia('(max-width: 640px)').matches)) d.open = false;
+    d.addEventListener('toggle', () => { store.set(k, d.open ? 'auf' : 'zu'); if (d.open && current) render(current); });
+  });
 
   let resizeT;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => current && render(current), 150); });
