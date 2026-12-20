@@ -51,6 +51,13 @@ h3 { font-size: 16px; margin: 0; font-weight: 600; }
 .spr li { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-style: italic; }
 .spr li b { font-style: normal; }
 details summary { cursor: pointer; font-weight: 600; }
+.akt { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.akt > summary { font-size: 14px; }
+.akt .pers { margin: 8px 0 0 4px; }
+.akt .pers > summary { font-weight: 500; font-size: 14px; }
+.akt .pers > summary .small { margin-left: 4px; }
+.akt table { margin-top: 4px; }
+.akt td.d { white-space: nowrap; }
 .tw { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 8px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
@@ -112,6 +119,7 @@ th.n, td.n { text-align: right; }
       <p class="lead" id="d1-lead">—</p>
       <div class="chart" id="d1-chart"></div>
       <div class="legend"><span><i style="background:var(--c0)"></i>Mius</span><span><i style="background:var(--c1)"></i>Sven × 2</span></div>
+      <div id="d1-akt"></div>
     </section>
     <section class="card">
       <h2>Manu vs. Albi</h2>
@@ -124,6 +132,7 @@ th.n, td.n { text-align: right; }
       <p class="lead" id="d2-lead">—</p>
       <div class="chart" id="d2-chart"></div>
       <div class="legend"><span><i style="background:var(--c0)"></i>Manu</span><span><i style="background:var(--c1)"></i>Albi</span></div>
+      <div id="d2-akt"></div>
     </section>
     <section class="card">
       <h2>Max vs. Predo</h2>
@@ -136,6 +145,7 @@ th.n, td.n { text-align: right; }
       <p class="lead" id="d3-lead">—</p>
       <div class="chart" id="d3-chart"></div>
       <div class="legend"><span><i style="background:var(--c0)"></i>Max</span><span><i style="background:var(--c1)"></i>Predo</span></div>
+      <div id="d3-akt"></div>
     </section>
   </div>
 
@@ -286,6 +296,35 @@ th.n, td.n { text-align: right; }
   }
   function initials(person, cls) { const s = el('span', 'ava' + (cls ? ' ' + cls : ''), person.slice(0, 1)); s.style.position = 'relative'; s.style.overflow = 'hidden'; return s; }
 
+  const offen = new Set(); // aufgeklappte Listen über Neuzeichnen hinweg merken
+  function klapp(key, sum) {
+    const det = el('details'); det.open = offen.has(key);
+    det.addEventListener('toggle', () => { det.open ? offen.add(key) : offen.delete(key); });
+    det.appendChild(sum); return det;
+  }
+  function aktListe(box, data, pers, key) {
+    box.replaceChildren();
+    const rows = data.fahrten.filter((r) => pers.includes(r.person) && r.datum >= startOf(r.person));
+    const outer = klapp(key, el('summary', null, 'Fahrten anzeigen')); outer.className = 'akt';
+    pers.forEach((p) => {
+      const mine = rows.filter((r) => r.person === p)
+        .sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : String(b.id).localeCompare(String(a.id), undefined, { numeric: true })));
+      const sum = el('summary', null, p);
+      sum.appendChild(el('span', 'small', `· ${mine.length} ${mine.length === 1 ? 'Fahrt' : 'Fahrten'} · ${fmt(r1(mine.reduce((s, r) => s + Number(r.km), 0)))} km`));
+      const det = klapp(key + '-' + p, sum); det.className = 'pers';
+      if (!mine.length) det.appendChild(el('p', 'small', 'Noch keine Fahrten.'));
+      else {
+        const tw = el('div', 'tw'); const t = el('table'); const tb = el('tbody');
+        const hr = el('tr'); [['Datum', ''], ['Aktivität', ''], ['km', 'n']].forEach(([h, c]) => hr.appendChild(el('th', c || null, h)));
+        const th = el('thead'); th.appendChild(hr); t.append(th, tb);
+        mine.forEach((r) => { const tr = el('tr'); tr.append(el('td', 'd', ddmm(r.datum)), el('td', null, r.titel), el('td', 'n', nf2.format(Number(r.km)))); tb.appendChild(tr); });
+        tw.appendChild(t); det.appendChild(tw);
+      }
+      outer.appendChild(det);
+    });
+    box.appendChild(outer);
+  }
+
   let current = null;
   function render(data) {
     current = data;
@@ -331,6 +370,7 @@ th.n, td.n { text-align: right; }
         else lead.append(el('span', d.dG >= 0 ? 'up' : 'down', `${d.dG >= 0 ? '↑' : '↓'} ${fs(d.dG)} seit gestern`));
       }
       chart($(`d${n}-chart`), d.verlauf, d.fr === 2 ? [d.l, d.r + ' × 2'] : [d.l, d.r]);
+      aktListe($(`d${n}-akt`), data, [d.l, d.r], `d${n}`);
     });
 
     const fahrer = $('fahrer'); fahrer.replaceChildren();
