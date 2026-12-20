@@ -97,6 +97,11 @@ details.sec > summary h2 { display: inline; }
 .rank .bar i { display: block; height: 100%; background: var(--c0); border-radius: 4px; }
 .rank .km { font-family: Georgia, serif; font-size: 20px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .rank .km .small { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11.5px; }
+.rank li.laterne { background: linear-gradient(90deg, rgba(200,40,30,.10), transparent 70%); margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-radius: 0 0 12px 12px; }
+.rank .laterne .pl { font-size: 22px; animation: wackel 2.4s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes wackel { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .rank .laterne .pl { animation: none; } }
+.rank .witz { grid-column: 3 / -1; font-size: 12.5px; color: var(--bad); font-style: italic; margin-top: -4px; }
 .rank .tag { font-size: 11.5px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .duo { display: inline-flex; gap: 4px; margin-bottom: 4px; }
 .duo .ava { width: 40px; height: 40px; }
@@ -434,7 +439,17 @@ details.sec > summary h2 { display: inline; }
       if (PSTART[p.person]) who.appendChild(el('span', 'tag', 'ab ' + ddmm(PSTART[p.person])));
       const bar = el('div', 'bar'); const f = el('i'); f.style.width = ((p.schnitt || 0) / rmax) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
       const kc = el('div', 'km', fmt(p.schnitt)); kc.appendChild(el('div', 'small', `km/Tag · ${fmt(p.km)} km`));
-      li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
+      const letzter = i === rl.length - 1;
+      if (letzter) {
+        li.className = 'laterne';
+        const W = ['Der Besenwagen hupt schon ungeduldig.', 'Trägt die rote Laterne – damit das Feld wenigstens sieht, wo hinten ist.',
+          'Der Zielrichter hat schon Feierabend gemacht.', 'Fährt nicht langsam – genießt nur die Aussicht. Sehr lange.',
+          'Selbst der Zwift-Pacer Bot schaut sich besorgt um.', 'Sicherheitsabstand zum Feld: vorbildlich.',
+          'Hält das Licht an, damit die anderen heimfinden.', 'Windschatten? Dafür müsste man erst mal hinterherkommen.',
+          'Kette rechts – aber nur im Kopf.', 'Liegt nicht hinten – fährt nur eine eigene Wertung.'];
+        const tagNr = Math.round(new Date(data.meta.heute + 'T00:00:00Z').getTime() / 86400000);
+        li.append(el('div', 'pl', '🏮'), avatar(data, p.person), who, kc, el('div', 'witz', 'Rote Laterne: ' + W[tagNr % W.length]));
+      } else li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
       rank.appendChild(li);
     });
 
