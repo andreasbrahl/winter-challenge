@@ -171,7 +171,7 @@ details.sec > summary h2 { display: inline; }
   </div>
 
   <details class="sec" data-k="ranking" open>
-    <summary><h2>Gesamtranking</h2><span class="small">Ø km pro Tag</span></summary>
+    <summary><h2>Gesamtranking</h2><span class="small">Ø km pro Tag · Svens km × 2</span></summary>
     <ol class="rank card" id="rank"></ol>
   </details>
 
@@ -217,6 +217,7 @@ details.sec > summary h2 { display: inline; }
   const PERS = ['Mius', 'Sven', 'Manu', 'Albi', 'Max', 'Predo'];
   const PSTART = { Max: '2026-12-15', Predo: '2026-12-15' }; // abweichender Start je Person
   const startOf = (p) => PSTART[p] || START;
+  const rf = (p) => p === 'Sven' ? 2 : 1; // Handicap im Gesamtranking
   const DUELLE = [{ l: 'Mius', r: 'Sven', fr: 2 }, { l: 'Manu', r: 'Albi', fr: 1 }, { l: 'Max', r: 'Predo', fr: 1 }];
   const $ = (id) => document.getElementById(id);
   const nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -261,6 +262,7 @@ details.sec > summary h2 { display: inline; }
       return { person: p, km: sum(() => true), heute: sum((r) => r.datum === heute), gestern: sum((r) => r.datum === gestern),
         pause: letzte ? Math.max(0, dayDiff(gestern, letzte)) : null, ruhetage: Math.max(0, tage - aktiv),
         serie: (() => { const ds = new Set(mine.map((r) => r.datum)); let x = ds.has(heute) ? heute : gestern, n = 0; while (x >= S && ds.has(x)) { n++; x = dayAdd(x, -1); } return n; })(),
+        wertung: heute >= S ? r1(mine.reduce((s, r) => s + Number(r.km), 0) * rf(p) / (dayDiff(heute, S) + 1)) : null, // fürs Gesamtranking, inkl. Handicap
         schnitt: heute >= S ? r1(mine.reduce((s, r) => s + Number(r.km), 0) / (dayDiff(heute, S) + 1)) : null };
     });
     const refG = dayAdd(heute, -2);
@@ -432,13 +434,13 @@ details.sec > summary h2 { display: inline; }
     });
 
     const rank = $('rank'); rank.replaceChildren();
-    const rl = c.personen.slice().sort((a, b) => (b.schnitt || 0) - (a.schnitt || 0)), rmax = Math.max(1, ...rl.map((p) => p.schnitt || 0));
+    const rl = c.personen.slice().sort((a, b) => (b.wertung || 0) - (a.wertung || 0)), rmax = Math.max(1, ...rl.map((p) => p.wertung || 0));
     rl.forEach((p, i) => {
       const li = el('li');
       const who = el('div'); const nm = el('b', null, p.person); who.appendChild(nm);
       if (PSTART[p.person]) who.appendChild(el('span', 'tag', 'ab ' + ddmm(PSTART[p.person])));
-      const bar = el('div', 'bar'); const f = el('i'); f.style.width = ((p.schnitt || 0) / rmax) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
-      const kc = el('div', 'km', fmt(p.schnitt)); kc.appendChild(el('div', 'small', `km/Tag · ${fmt(p.km)} km`));
+      const bar = el('div', 'bar'); const f = el('i'); f.style.width = ((p.wertung || 0) / rmax) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
+      const kc = el('div', 'km', fmt(p.wertung)); kc.appendChild(el('div', 'small', `km/Tag · ${fmt(p.km)} km${rf(p.person) > 1 ? ' × ' + rf(p.person) : ''}`));
       const letzter = i === rl.length - 1;
       if (letzter) {
         li.className = 'laterne';
