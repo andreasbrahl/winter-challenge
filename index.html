@@ -190,19 +190,19 @@ details.sec > summary h2 { display: inline; }
     <div class="tw"><table><thead><tr><th>Datum</th><th>Wer</th><th>Aktivität</th><th class="n">km</th></tr></thead><tbody id="rows"></tbody></table></div>
   </details>
 
-  <details class="sec" data-k="tim" open>
+  <details class="sec" data-k="tim">
     <summary><h2>Die Tim Provokation 😈</h2></summary>
     <div class="card">
-      <h2>Tim vs. Bester + Schlechtester</h2>
-      <p class="note">Tims km gegen die Summe aus dem Besten und dem Schlechtesten der 6 Fahrer (echte km, ohne Handicap)</p>
+      <h2>Tim vs. unser bester Rennfahrer</h2>
+      <p class="note">Nur Rennkilometer (Zwift-Rennen und Zeitfahren): Tim gegen den mit den meisten Rennkilometern von uns 6, ohne Handicap</p>
       <div class="vs">
-        <div><div class="slot" data-tim="Tim"></div><div class="name">Tim</div><div class="big" id="t-l">—</div><div class="small">km</div></div>
+        <div><div class="slot" data-tim="Tim"></div><div class="name">Tim</div><div class="big" id="t-l">—</div><div class="small">Renn-km</div></div>
         <div class="sep">vs.</div>
         <div class="r"><div class="duo" id="t-duo"></div><div class="name" id="t-rname">—</div><div class="big" id="t-r">—</div><div class="small" id="t-rdet">—</div></div>
       </div>
       <p class="lead" id="t-lead">—</p>
       <div class="chart" id="t-chart"></div>
-      <div class="legend"><span><i style="background:var(--c0)"></i>Tim</span><span><i style="background:var(--c1)"></i>Bester + Schlechtester (jeweils am Tag)</span></div>
+      <div class="legend"><span><i style="background:var(--c0)"></i>Tim</span><span><i style="background:var(--c1)"></i>Bester von uns (jeweils am Tag)</span></div>
       <div id="t-akt"></div>
     </div>
   </details>
@@ -218,6 +218,7 @@ details.sec > summary h2 { display: inline; }
   const PSTART = { Max: '2026-12-15', Predo: '2026-12-15' }; // abweichender Start je Person
   const startOf = (p) => PSTART[p] || START;
   const rf = (p) => p === 'Sven' ? 2 : 1; // Handicap im Gesamtranking
+  const istRennen = (r) => /\b(Race|TT):/.test(r.titel || ''); // Zwift-Rennen und -Zeitfahren am Titel erkennen
   const DUELLE = [{ l: 'Mius', r: 'Sven', fr: 2 }, { l: 'Manu', r: 'Albi', fr: 1 }, { l: 'Max', r: 'Predo', fr: 1 }];
   const $ = (id) => document.getElementById(id);
   const nf = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -347,9 +348,9 @@ details.sec > summary h2 { display: inline; }
     det.addEventListener('toggle', () => { det.open ? offen.add(key) : offen.delete(key); });
     det.appendChild(sum); return det;
   }
-  function aktListe(box, data, pers, key) {
+  function aktListe(box, data, pers, key, nur = () => true) {
     box.replaceChildren();
-    const rows = data.fahrten.filter((r) => pers.includes(r.person) && r.datum >= startOf(r.person));
+    const rows = data.fahrten.filter((r) => pers.includes(r.person) && r.datum >= startOf(r.person) && nur(r));
     const outer = klapp(key, el('summary', null, 'Fahrten anzeigen')); outer.className = 'akt';
     pers.forEach((p) => {
       const mine = rows.filter((r) => r.person === p)
@@ -450,7 +451,7 @@ details.sec > summary h2 { display: inline; }
     });
 
     const spr = $('spr'); spr.replaceChildren();
-    (data.sprueche || []).forEach((s) => { const li = el('li'); li.append(el('b', null, `${s.emoji || ''} ${s.person}: `), s.text || ''); spr.appendChild(li); });
+    (data.sprueche || []).filter((s) => PERS.includes(s.person)).forEach((s) => { const li = el('li'); li.append(el('b', null, `${s.emoji || ''} ${s.person}: `), s.text || ''); spr.appendChild(li); });
 
     const rows = $('rows'); rows.replaceChildren();
     data.fahrten.filter((r) => PERS.includes(r.person)).sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0)).forEach((r) => {
@@ -463,37 +464,36 @@ details.sec > summary h2 { display: inline; }
 
   function timRender(data) {
     const heute = data.meta.heute;
-    const rows = data.fahrten.filter((r) => r.datum >= startOf(r.person));
+    const rows = data.fahrten.filter((r) => r.datum >= startOf(r.person) && istRennen(r));
     const kmT = (p, date) => rows.filter((r) => r.person === p && r.datum <= date).reduce((s, r) => s + Number(r.km), 0);
     const stand = (date) => {
-      const ks = PERS.map((p) => ({ p, km: kmT(p, date) }));
-      const best = ks.reduce((a, b) => (b.km > a.km ? b : a)), worst = ks.reduce((a, b) => (b.km < a.km ? b : a));
-      return { best, worst, combo: best.km + worst.km, tim: kmT('Tim', date) };
+      const best = PERS.map((p) => ({ p, km: kmT(p, date) })).reduce((a, b) => (b.km > a.km ? b : a));
+      return { best, tim: kmT('Tim', date) };
     };
     const now = stand(heute), prev = stand(dayAdd(heute, -2));
-    const diff = now.tim - now.combo, diffPrev = prev.tim - prev.combo;
+    const diff = now.tim - now.best.km, diffPrev = prev.tim - prev.best.km;
     $('t-l').textContent = fmt(r1(now.tim));
-    $('t-r').textContent = fmt(r1(now.combo));
-    $('t-rname').textContent = `${now.best.p} + ${now.worst.p}`;
-    $('t-rdet').textContent = `${fmt(r1(now.best.km))} + ${fmt(r1(now.worst.km))} km`;
+    $('t-r').textContent = fmt(r1(now.best.km));
+    $('t-rname').textContent = now.best.p;
+    $('t-rdet').textContent = 'Renn-km';
     const timLead = diff > 0;
     const ts = document.querySelector('[data-tim]'); ts.replaceChildren(avatar(data, 'Tim', timLead ? 'lead' : '')); if (timLead) ts.appendChild(el('span', 'crown', '👑'));
-    const duo = $('t-duo'); duo.replaceChildren(avatar(data, now.best.p), avatar(data, now.worst.p));
+    $('t-duo').replaceChildren(avatar(data, now.best.p));
     const lead = $('t-lead'); lead.replaceChildren();
     if (Math.abs(diff) < 0.05) lead.textContent = 'Gleichstand!';
     else {
       const sign = diff >= 0 ? 1 : -1, dG = r1(sign * (diff - diffPrev));
-      lead.append(timLead ? '👑 Tim führt mit ' : `👑 ${now.best.p} + ${now.worst.p} führen mit `, el('b', null, `${fmt(r1(Math.abs(diff)))} km`), document.createElement('br'),
+      lead.append(`👑 ${timLead ? 'Tim' : now.best.p} führt mit `, el('b', null, `${fmt(r1(Math.abs(diff)))} km`), document.createElement('br'),
         el('span', dG >= 0 ? 'up' : 'down', `${dG >= 0 ? '↑' : '↓'} ${fs(dG)} seit gestern`));
     }
-    const pts = []; for (let x = START; x <= heute && pts.length < 70; x = dayAdd(x, 1)) { const st = stand(x); pts.push({ d: x, a: r1(st.tim), b: r1(st.combo) }); }
-    chart($('t-chart'), pts, ['Tim', 'Bester + Schlechtester']);
-    aktListe($('t-akt'), data, Array.from(new Set(['Tim', now.best.p, now.worst.p])), 'tim');
+    const pts = []; for (let x = START; x <= heute && pts.length < 70; x = dayAdd(x, 1)) { const st = stand(x); pts.push({ d: x, a: r1(st.tim), b: r1(st.best.km) }); }
+    chart($('t-chart'), pts, ['Tim', 'Bester von uns']);
+    aktListe($('t-akt'), data, ['Tim', now.best.p], 'tim', istRennen);
   }
 
   document.querySelectorAll('details.sec').forEach((d) => {
     const k = 'wc-sec-' + d.dataset.k;
-    const z = store.get(k);
+    const z = d.dataset.k === 'tim' ? 'zu' : store.get(k); // Tim startet immer eingeklappt
     if (z === 'zu' || (!z && d.dataset.mobilzu != null && window.matchMedia('(max-width: 640px)').matches)) d.open = false;
     d.addEventListener('toggle', () => { store.set(k, d.open ? 'auf' : 'zu'); if (d.open && current) render(current); });
   });
