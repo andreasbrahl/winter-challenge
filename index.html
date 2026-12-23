@@ -478,20 +478,22 @@ table.lang tr.sum td { color: var(--muted); font-weight: 600; border-bottom: 0; 
     const STUFEN = [50, 100, 150, 200, 250, 300];
     const stufe = (km) => { let k = -1; STUFEN.forEach((b, i) => { if (km >= b) k = i; }); return k; };
     const langRows = data.fahrten.filter((r) => PERS.includes(r.person) && r.datum >= startOf(r.person));
-    const lh = $('lang-head'); lh.replaceChildren();
-    const htr = el('tr'); htr.appendChild(el('th', null, 'Fahrer'));
-    STUFEN.forEach((b, i) => htr.appendChild(el('th', 'n', i < STUFEN.length - 1 ? `${b}–${STUFEN[i + 1] - 1}` : `${b}+`)));
-    htr.appendChild(el('th', 'n', 'längste')); lh.appendChild(htr);
     const lang = PERS.map((p) => { const m = langRows.filter((r) => r.person === p); const cnt = STUFEN.map(() => 0);
       m.forEach((r) => { const k = stufe(Number(r.km)); if (k >= 0) cnt[k]++; });
       return { p, cnt, best: Math.max(0, ...m.map((r) => Number(r.km))) }; });
     lang.sort((a, b) => { for (let i = STUFEN.length - 1; i >= 0; i--) if (b.cnt[i] !== a.cnt[i]) return b.cnt[i] - a.cnt[i]; return b.best - a.best; });
+    const summe = STUFEN.map((b, i) => lang.reduce((s, x) => s + x.cnt[i], 0));
+    const sicht = STUFEN.map((b, i) => i).filter((i) => summe[i] > 0); // leere Stufen ausblenden
+    const lh = $('lang-head'); lh.replaceChildren();
+    const htr = el('tr'); htr.appendChild(el('th', null, 'Fahrer'));
+    sicht.forEach((i) => htr.appendChild(el('th', 'n', i < STUFEN.length - 1 ? `${STUFEN[i]}–${STUFEN[i + 1] - 1}` : `${STUFEN[i]}+`)));
+    htr.appendChild(el('th', 'n', 'längste')); lh.appendChild(htr);
     const lb = $('lang'); lb.replaceChildren();
     lang.forEach((x) => { const tr = el('tr'); const td0 = el('td'); td0.appendChild(el('b', null, x.p)); tr.appendChild(td0);
-      x.cnt.forEach((n, i) => tr.appendChild(el('td', n ? `n lk lk${i + 1}` : 'n lk0', n ? String(n) : '·')));
+      sicht.forEach((i) => { const n = x.cnt[i]; tr.appendChild(el('td', n ? `n lk lk${i + 1}` : 'n lk0', n ? String(n) : '·')); });
       tr.appendChild(el('td', 'n', x.best ? fmt(x.best) : '—')); lb.appendChild(tr); });
     const st = el('tr', 'sum'); st.appendChild(el('td', null, 'Alle'));
-    STUFEN.forEach((b, i) => { const n = lang.reduce((s, x) => s + x.cnt[i], 0); st.appendChild(el('td', 'n', n ? String(n) : '·')); });
+    sicht.forEach((i) => st.appendChild(el('td', 'n', String(summe[i]))));
     st.appendChild(el('td')); lb.appendChild(st);
 
     const spr = $('spr'); spr.replaceChildren();
