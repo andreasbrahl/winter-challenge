@@ -190,11 +190,6 @@ table.lang tr.sum td { color: var(--muted); font-weight: 600; border-bottom: 0; 
     <ol class="rank card" id="rank"></ol>
   </details>
 
-  <details class="sec" data-k="schnitt" open>
-    <summary><h2>Ø km pro Tag</h2><span class="small">echte km, ohne Handicap</span></summary>
-    <ol class="rank card" id="rank2"></ol>
-  </details>
-
   <details class="sec" data-k="lang" open>
     <summary><h2>Lange Kanten</h2><span class="small">Anzahl Fahrten je Distanz</span></summary>
     <div class="card">
@@ -478,18 +473,6 @@ table.lang tr.sum td { color: var(--muted); font-weight: 600; border-bottom: 0; 
         const lat = el('div', 'pl', '🏮'); lat.title = 'Rote Laterne'; li.append(lat, avatar(data, p.person), who, kc);
       } else li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
       rank.appendChild(li);
-    });
-
-    const rank2 = $('rank2'); rank2.replaceChildren();
-    const r2 = c.personen.filter((p) => p.schnitt != null).sort((a, b) => b.schnitt - a.schnitt), r2max = Math.max(1, ...r2.map((p) => p.schnitt));
-    r2.forEach((p, i) => {
-      const li = el('li');
-      const tage = dayDiff(data.meta.heute, startOf(p.person)) + 1;
-      const who = el('div'); who.append(el('b', null, p.person), el('span', 'tag', `${fmt(p.km)} km in ${tage} Tagen`));
-      const bar = el('div', 'bar'); const f = el('i'); f.style.width = (p.schnitt / r2max) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
-      const kc = el('div', 'km', fmt(p.schnitt)); kc.appendChild(el('div', 'small', 'km/Tag'));
-      li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
-      rank2.appendChild(li);
     });
 
     const STUFEN = [50, 100, 150, 200, 250, 300];
