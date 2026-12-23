@@ -106,6 +106,14 @@ details.sec > summary h2 { display: inline; }
 .duo { display: inline-flex; gap: 4px; margin-bottom: 4px; }
 .duo .ava { width: 40px; height: 40px; }
 .total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
+.lk { font-weight: 700; border-radius: 6px; }
+.lk1 { background: rgba(217,87,43,.12); } .lk2 { background: rgba(217,87,43,.24); } .lk3 { background: rgba(217,87,43,.38); }
+.lk4 { background: rgba(217,87,43,.55); color: #fff; } .lk5 { background: rgba(217,87,43,.70); color: #fff; } .lk6 { background: rgba(217,87,43,.85); color: #fff; }
+.lk0 { color: var(--muted); }
+table.lang th.n, table.lang td.n { text-align: center; }
+table.lang tr.sum td { color: var(--muted); font-weight: 600; border-bottom: 0; }
+.hall { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; }
+.hall:empty { display: none; }
 .total .tkm { font-family: Georgia, "Times New Roman", serif; font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 </style>
 </head>
@@ -180,6 +188,20 @@ details.sec > summary h2 { display: inline; }
   <details class="sec" data-k="ranking" open>
     <summary><h2>Gesamtranking</h2><span class="small">Ø km pro Tag · Svens km × 2</span></summary>
     <ol class="rank card" id="rank"></ol>
+  </details>
+
+  <details class="sec" data-k="schnitt" open>
+    <summary><h2>Ø km pro Tag</h2><span class="small">echte km, ohne Handicap</span></summary>
+    <ol class="rank card" id="rank2"></ol>
+  </details>
+
+  <details class="sec" data-k="lang" open>
+    <summary><h2>Lange Kanten</h2><span class="small">Anzahl Fahrten je Distanz</span></summary>
+    <div class="card">
+      <div class="tw"><table class="lang"><thead id="lang-head"></thead><tbody id="lang"></tbody></table></div>
+      <p class="small" style="margin:8px 0 0">Jede Fahrt zählt nur in ihrer Stufe (eine 120-km-Fahrt bei 100–149). Sortiert nach der längsten geknackten Stufe.</p>
+      <ul class="hall" id="hall"></ul>
+    </div>
   </details>
 
   <details class="sec" data-k="fahrer" data-mobilzu open>
@@ -459,6 +481,40 @@ details.sec > summary h2 { display: inline; }
       } else li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
       rank.appendChild(li);
     });
+
+    const rank2 = $('rank2'); rank2.replaceChildren();
+    const r2 = c.personen.filter((p) => p.schnitt != null).sort((a, b) => b.schnitt - a.schnitt), r2max = Math.max(1, ...r2.map((p) => p.schnitt));
+    r2.forEach((p, i) => {
+      const li = el('li');
+      const tage = dayDiff(data.meta.heute, startOf(p.person)) + 1;
+      const who = el('div'); who.append(el('b', null, p.person), el('span', 'tag', `${fmt(p.km)} km in ${tage} Tagen`));
+      const bar = el('div', 'bar'); const f = el('i'); f.style.width = (p.schnitt / r2max) * 100 + '%'; bar.appendChild(f); who.appendChild(bar);
+      const kc = el('div', 'km', fmt(p.schnitt)); kc.appendChild(el('div', 'small', 'km/Tag'));
+      li.append(el('div', 'pl', ['🥇', '🥈', '🥉'][i] || String(i + 1)), avatar(data, p.person), who, kc);
+      rank2.appendChild(li);
+    });
+
+    const STUFEN = [50, 100, 150, 200, 250, 300];
+    const stufe = (km) => { let k = -1; STUFEN.forEach((b, i) => { if (km >= b) k = i; }); return k; };
+    const langRows = data.fahrten.filter((r) => PERS.includes(r.person) && r.datum >= startOf(r.person));
+    const lh = $('lang-head'); lh.replaceChildren();
+    const htr = el('tr'); htr.appendChild(el('th', null, 'Fahrer'));
+    STUFEN.forEach((b, i) => htr.appendChild(el('th', 'n', i < STUFEN.length - 1 ? `${b}–${STUFEN[i + 1] - 1}` : `${b}+`)));
+    htr.appendChild(el('th', 'n', 'längste')); lh.appendChild(htr);
+    const lang = PERS.map((p) => { const m = langRows.filter((r) => r.person === p); const cnt = STUFEN.map(() => 0);
+      m.forEach((r) => { const k = stufe(Number(r.km)); if (k >= 0) cnt[k]++; });
+      return { p, cnt, best: Math.max(0, ...m.map((r) => Number(r.km))) }; });
+    lang.sort((a, b) => { for (let i = STUFEN.length - 1; i >= 0; i--) if (b.cnt[i] !== a.cnt[i]) return b.cnt[i] - a.cnt[i]; return b.best - a.best; });
+    const lb = $('lang'); lb.replaceChildren();
+    lang.forEach((x) => { const tr = el('tr'); const td0 = el('td'); td0.appendChild(el('b', null, x.p)); tr.appendChild(td0);
+      x.cnt.forEach((n, i) => tr.appendChild(el('td', n ? `n lk lk${i + 1}` : 'n lk0', n ? String(n) : '·')));
+      tr.appendChild(el('td', 'n', x.best ? fmt(x.best) : '—')); lb.appendChild(tr); });
+    const st = el('tr', 'sum'); st.appendChild(el('td', null, 'Alle'));
+    STUFEN.forEach((b, i) => { const n = lang.reduce((s, x) => s + x.cnt[i], 0); st.appendChild(el('td', 'n', n ? String(n) : '·')); });
+    st.appendChild(el('td')); lb.appendChild(st);
+    const hall = $('hall'); hall.replaceChildren();
+    langRows.filter((r) => Number(r.km) >= 300).sort((a, b) => b.km - a.km).forEach((r) => { const li = el('li');
+      li.append('🏆 ', el('b', null, r.person), ` – ${fmt(Number(r.km))} km am ${ddmm(r.datum)} `, el('span', 'small', `„${r.titel}“`)); hall.appendChild(li); });
 
     const spr = $('spr'); spr.replaceChildren();
     (data.sprueche || []).filter((s) => PERS.includes(s.person)).forEach((s) => { const li = el('li'); li.append(el('b', null, `${s.emoji || ''} ${s.person}: `), s.text || ''); spr.appendChild(li); });
