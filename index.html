@@ -199,8 +199,6 @@ table.lang tr.sum td { color: var(--muted); font-weight: 600; border-bottom: 0; 
     <summary><h2>Lange Kanten</h2><span class="small">Anzahl Fahrten je Distanz</span></summary>
     <div class="card">
       <div class="tw"><table class="lang"><thead id="lang-head"></thead><tbody id="lang"></tbody></table></div>
-      <p class="small" style="margin:8px 0 0">Jede Fahrt zählt nur in ihrer Stufe (eine 120-km-Fahrt bei 100–149). Sortiert nach der längsten geknackten Stufe.</p>
-      <ul class="hall" id="hall"></ul>
     </div>
   </details>
 
@@ -512,9 +510,6 @@ table.lang tr.sum td { color: var(--muted); font-weight: 600; border-bottom: 0; 
     const st = el('tr', 'sum'); st.appendChild(el('td', null, 'Alle'));
     STUFEN.forEach((b, i) => { const n = lang.reduce((s, x) => s + x.cnt[i], 0); st.appendChild(el('td', 'n', n ? String(n) : '·')); });
     st.appendChild(el('td')); lb.appendChild(st);
-    const hall = $('hall'); hall.replaceChildren();
-    langRows.filter((r) => Number(r.km) >= 300).sort((a, b) => b.km - a.km).forEach((r) => { const li = el('li');
-      li.append('🏆 ', el('b', null, r.person), ` – ${fmt(Number(r.km))} km am ${ddmm(r.datum)} `, el('span', 'small', `„${r.titel}“`)); hall.appendChild(li); });
 
     const spr = $('spr'); spr.replaceChildren();
     (data.sprueche || []).filter((s) => PERS.includes(s.person)).forEach((s) => { const li = el('li'); li.append(el('b', null, `${s.emoji || ''} ${s.person}: `), s.text || ''); spr.appendChild(li); });
