@@ -105,6 +105,8 @@ details.sec > summary h2 { display: inline; }
 .rank .tag { font-size: 11.5px; color: var(--muted); margin-left: 6px; font-weight: 400; }
 .duo { display: inline-flex; gap: 4px; margin-bottom: 4px; }
 .duo .ava { width: 40px; height: 40px; }
+.total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
+.total .tkm { font-family: Georgia, "Times New Roman", serif; font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -125,6 +127,11 @@ details.sec > summary h2 { display: inline; }
     <p class="hinweis" id="hinweis"></p>
     <p class="take" id="take">—</p>
   </header>
+
+  <section class="card total" aria-label="Gesamtkilometer">
+    <div><div class="what small">Gesamtkilometer aller 6 (echte km, ohne Handicap)</div><div class="tkm" id="total-km">—</div></div>
+    <div class="small" id="total-det">—</div>
+  </section>
 
   <section class="hero" id="hero" aria-label="Aktuell vorne"></section>
 
@@ -385,6 +392,9 @@ details.sec > summary h2 { display: inline; }
     const part = (d) => d.fuehrend ? `${d.fuehrend} führt mit ${fmt(d.abstand)} km${d.wechsel ? ' (Führungswechsel!)' : ''}` : `${d.l} und ${d.r} liegen gleichauf`;
     $('take').textContent = c.duelle.map(part).join('; ') + '.';
 
+    const tot = c.personen.reduce((a, p) => a + p.km, 0), totH = c.personen.reduce((a, p) => a + p.heute, 0), totG = c.personen.reduce((a, p) => a + p.gestern, 0);
+    $('total-km').textContent = fmt(tot) + ' km';
+    $('total-det').textContent = `heute ${fs(totH)} km · gestern ${fmt(totG)} km`;
     const hero = $('hero'); hero.replaceChildren();
     c.duelle.forEach((d) => {
       const card = el('div', 'card');
